@@ -1,0 +1,26 @@
+// Pair trading on a Johansen portfolio refitted every day (Chan 2013, Example 5.1, as `AUDCAD_unequal.m` times it): hold minus the portfolio's z-score.
+// At each close the weights are the first Johansen eigenvector of the previous `train` closes of a and b (CAD and AUD in USD in the book); the z-score is over the last `lookback` closes, today's included, every value taken at today's weights, with the sample deviation.
+// A unit is `scale` times each weight in shares, held from the deciding close; the first target comes on the close after the first `train`.
+// The estimate is C++ of the project's own, src/johansen-rolling.hpp, which johansen-rolling.toml names.
+instruments {
+  a;
+  b;
+}
+params {
+  int<lower=2> lookback = 20;
+  int<lower=lookback> train = 250;
+  real<lower=0> scale = 10000;
+}
+extern indicator johansen_units(real a, real b, int train, int lookback) {
+  warmup train + 1;
+  value real first;
+  value real second;
+}
+series {
+  real ua = johansen_units(a.close, b.close, train, lookback).first;
+  real ub = johansen_units(a.close, b.close, train, lookback).second;
+}
+on_bar {
+  target(a, round(ua * scale));
+  target(b, round(ub * scale));
+}

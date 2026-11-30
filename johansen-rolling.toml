@@ -1,0 +1,11 @@
+# Example 5.1: daily.toml's replay, and the program's C++, src/johansen-rolling.hpp.
+# The command names the data, a table of closes with CAD in USD (1 / USD.CAD, rounded to 8 decimals) and AUD in USD, e.g.:
+# cmdatl strategy backtest johansen-rolling.toml bars.file=CAD_AUD.csv instruments.a=CAD instruments.b=AUD
+
+strategy = "src/johansen-rolling.atls"
+header = "src/johansen-rolling.hpp"
+
+[replay]
+cash = 100000
+fill = "decision-close"
+shorts = true
