@@ -1,0 +1,46 @@
+// Futures calendar spreads (Chan 2013, Example 5.4, as `calendarSpdsMeanReversion.m` trades it): hold the day's scheduled spread against the z-score of the roll return `gamma`.
+// The universe is the futures contracts; `ordinal` is each contract's column among them (from 1, in maturity order), and `leg` the day's scheduled leg: -1 for the near contract, +1 for the far one 12 contracts later, 0 otherwise.
+// atls cannot read a contract's expiry from later rows, so the schedule comes from elsewhere as a `data {}` value (`[data.leg]`), with a 0 where a leg ends.
+// Each close, `gamma` is -12 times the least-squares slope of the log closes of the first five priced contracts against their ranks 1 to 5, when those five are consecutive in maturity order; otherwise the last such `gamma` holds, and before the first none is defined.
+// The z-score of `gamma` is over the last `lookback` closes, today's included, with the sample deviation; the scheduled legs are held as they are when it is not positive, reversed when it is positive, and not at all when it is undefined or the window's values are all exactly equal.
+// A leg is `scale` dollars, held as whole shares from the deciding close.
+// Every close must be positive and finite, and the ordinals must stay those of the original columns (a contract never priced keeps its number).
+// A contract without a bar that day runs no statement, so a leg it should leave or enter waits for its next bar; on the book's data no leg changes on a day its contract has no bar.
+universe {}
+data {
+  real ordinal;
+  real leg;
+}
+params {
+  int<lower=2> lookback = 36;
+  real<lower=0> scale = 100000;
+}
+indicator hold_last(real x) {
+  state real last = 0;
+  state real seen = 0;
+  update {
+    last = x;
+    seen = 1;
+  }
+  value real v = seen > 0 ? last : log(0);
+}
+series {
+  real y = log(close);
+  real r = xs_rank(ordinal);
+  real s = r <= 5 ? 1 : 0;
+  real n5 = xs_sum(s);
+  real lo = xs_sum(r == 1 ? ordinal : 0);
+  real hi = xs_sum(r == 5 ? ordinal : 0);
+  real sx = xs_sum(s * r);
+  real sxx = xs_sum(s * r * r);
+  real sy = xs_sum(r <= 5 ? y : 0);
+  real sxy = xs_sum(r <= 5 ? r * y : 0);
+  real b = (5 * sxy - sx * sy) / (5 * sxx - sx * sx);
+  real g = n5 == 5 and hi - lo == 4 ? -12 * b : log(0);
+  real gamma = hold_last(g, missing = skip).v;
+  bool flat = roll_max(gamma, lookback) == roll_min(gamma, lookback);
+  real z = roll_zscore(gamma, lookback);
+}
+on_bar {
+  target(defined(z) and not flat ? round((z > 0 ? -leg : leg) * scale / close) : 0);
+}
