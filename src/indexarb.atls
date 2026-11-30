@@ -1,0 +1,36 @@
+// Arbitrage between an ETF and its component stocks (Chan 2013, Example 4.2, as `indexArb.py` trades it): hold minus the z-score of the portfolio's log market value.
+// The universe is the stocks cointegrated with the ETF and the ETF itself (98 stocks and SPY in the book), and `weight` is each one's weight: the Johansen eigenvector of the stocks' summed log closes and the ETF's log close over the training year, the same for every stock.
+// atls cannot select the stocks or estimate the weights: both come from elsewhere, the weights as a `data {}` value (`[data.weight]`) known before the first bar.
+// Each close, the value is the sum of `weight * log(close)` over the universe; the z-score is over the last five values, today's included, with the sample deviation.
+// A unit is `weight * scale` dollars of each instrument, held as whole shares from the deciding close.
+// When the five values are all exactly equal, or their deviation is zero, nothing is held.
+// atls has no arrays, so the five values are kept in states and the window is fixed at five, the book's.
+// The sum covers the instruments with a bar that day, and each instrument keeps its own five values, so a day missing an instrument's bar would change the rule (the C++ replication makes no target that day); the book's basket has no missing close in the test period.
+universe {}
+data { real weight; }
+params {
+  real<lower=0> scale = 10000000;
+}
+state {
+  real v1 = 0;
+  real v2 = 0;
+  real v3 = 0;
+  real v4 = 0;
+  int seen = 0;
+}
+on_bar {
+  real value = xs_sum(weight * log(close));
+  real mean = (v4 + v3 + v2 + v1 + value) / 5;
+  real squares = (v4 - mean) * (v4 - mean) + (v3 - mean) * (v3 - mean) + (v2 - mean) * (v2 - mean) + (v1 - mean) * (v1 - mean) + (value - mean) * (value - mean);
+  real sd = sqrt(squares / 4);
+  bool flat = v4 == value and v3 == value and v2 == value and v1 == value;
+  real units = flat ? 0 : (sd > 0 ? -(value - mean) / sd : 0);
+  if (seen >= 4) {
+    target(round(units * weight * scale / close));
+  }
+  v4 = v3;
+  v3 = v2;
+  v2 = v1;
+  v1 = value;
+  seen = seen + 1;
+}
