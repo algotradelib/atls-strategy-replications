@@ -19,7 +19,7 @@ Replications of [Ernest P. Chan (2013), *Algorithmic Trading: Winning Strategies
   - Futures and currencies are replicated as stocks.
   - [x] Trading Currency Cross-Rates (`johansen-rolling`)
   - [x] Rollover Interests in Currency Trading (`rollover`: price leg; rollover interest not modelled)
-  - [ ] Trading Futures Calendar Spread
+  - [x] Trading Futures Calendar Spread (`calendar`: the schedule, from each contract's last priced row, and the lookback, the roll return's half-life, are computed elsewhere over the whole sample and given as data and as `lookback`'s default, so its figure looks ahead)
   - [ ] Volatility futures versus Equity index futures
 - Interday Momentum Strategies (chapter 6)
   - [x] Time series momentum (`tsmom`)
