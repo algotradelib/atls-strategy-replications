@@ -14,9 +14,11 @@ Replications of [Ernest P. Chan (2013), *Algorithmic Trading: Winning Strategies
 - Mean Reversion of Stocks and ETFs (chapter 4)
   - [x] Buy-on-Gap Model (`bog`)
   - [x] Cross-Sectional Linear Long-Short (`linear-longshort`/`longshort`)
-  - [ ] Arbitrage between an ETF and Component Stocks
+  - [x] Arbitrage between an ETF and Component Stocks (`indexarb`: the stocks and their weights are selected and estimated elsewhere, over the training year, and given as data)
 - Mean Reversion of Currencies and Futures (chapter 5)
-  - [ ] Trading Currency Cross-Rates
+  - Futures and currencies are replicated as stocks.
+  - [x] Trading Currency Cross-Rates (`johansen-rolling`)
+  - [x] Rollover Interests in Currency Trading (`rollover`: price leg; rollover interest not modelled)
   - [ ] Trading Futures Calendar Spread
   - [ ] Volatility futures versus Equity index futures
 - Interday Momentum Strategies (chapter 6)
@@ -36,10 +38,10 @@ atlc translates each program to C++ and cmdatl compiles it, so cmdatl also needs
 cmdatl strategy backtest src/<strategy_name>.atls <daily|intraday>.toml ...
 ```
 
-`kalman` runs with `kalman.toml`, which names its C++ (`src/kalman.hpp`):
+`kalman` and `johansen-rolling` run with their own run files, which name their C++ (`src/<strategy_name>.hpp`):
 
 ```bash
-cmdatl strategy backtest kalman.toml ...
+cmdatl strategy backtest <strategy_name>.toml ...
 ```
 
 ## Acknowledgements
