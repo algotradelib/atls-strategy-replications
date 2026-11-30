@@ -1,0 +1,15 @@
+// Pair trading AUD.CAD (Chan 2013, Example 5.2, as `AUDCAD_daily.m` trades it): hold minus the sign of the close's z-score.
+// The z-score is over the last `lookback` closes, today's included, with the sample deviation; a position is `scale` units of AUD.CAD, long or short, from the deciding close.
+// When every close in the window is the same, nothing is held (the book's z-score is NaN there); the test is exact, by the window's largest and smallest close.
+// The currency pair is traded as a stock: the replay has the price leg only, and the book's rollover interest is not modelled.
+params {
+  int<lower=2> lookback = 20;
+  real<lower=0> scale = 10000000;
+}
+series {
+  real z = roll_zscore(close, lookback);
+  bool flat = roll_max(close, lookback) == roll_min(close, lookback);
+}
+on_bar {
+  target(flat ? 0 : (defined(z) ? -sign(z) * scale : 0));
+}
